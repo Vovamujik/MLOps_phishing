@@ -187,6 +187,101 @@ services:
         condition: service_healthy
     logging: *default-logging
 
+  # --- Агент — аналитик фишинга (профиль agent) -------------------------------------
+  # Поднимается только явно: docker compose --profile agent up -d --build
+  # Веб-чат: http://localhost:8010. Нужен ключ шлюза LLM: LLM_API_KEY в .env (в git не попадает)
+  agent:
+    build:
+      context: .
+      target: agent
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
+    image: mlops-phishing-agent:local
+    profiles: ["agent"]
+    restart: unless-stopped
+    environment:
+      <<: *otel-env
+      OTEL_SERVICE_NAME: agent
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-mlops_phishing}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://ftii.llm.actcognitive.org/v1}
+      # Пустое значение по умолчанию, а не обязательная подстановка: иначе без ключа ломаются
+      # все команды compose, в том числе без профиля. Без ключа агент сам откажется стартовать
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-bonsai2-27b}
+      # URL на скоринг агент отправляет в тот же конвейер (API → очередь → воркер)
+      AGENT_PIPELINE_URL: http://app:8000
+      AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-10}
+      AGENT_SCREENSHOTS: ${AGENT_SCREENSHOTS:-true}
+      # С этой оценки ML расширение браузера считает сайт подозрительным и зовёт агента
+      AGENT_QUICK_THRESHOLD: ${AGENT_QUICK_THRESHOLD:-0.9}
+      # SSRF: адреса частных сетей агенту закрыты, исключение — два демо-хоста ниже
+      AGENT_ALLOWED_PRIVATE_HOSTS: ${AGENT_ALLOWED_PRIVATE_HOSTS:-sevkredit-online.secure-login-verify.test,notes.fieldguide-project.test}
+    ports:
+      - "8010:8010"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    # Chromium на страницу: около 500 МБ на пике; без лимита утечка браузера съела бы стенд
+    mem_limit: 1g
+    # Chromium падает на 64 МБ /dev/shm, которые Docker даёт по умолчанию
+    shm_size: 256m
+    logging: *default-logging
+
+  # Демо-сайты: воспроизводимый пример для защиты, настоящие фишинговые сайты живут часами.
+  # Страницы монтируются только на чтение. Порты опубликованы, чтобы браузер расширения открыл
+  # тот же URL, который проверит агент (имена .test браузер резолвит флагом, см. README).
+  # Два сервиса на одном хосте не могут занять один порт: безобидная страница на 8081.
+  # Зона .test зарезервирована и в интернете не существует
+  demo-phishing:
+    image: mlops-phishing:local
+    profiles: ["agent"]
+    restart: unless-stopped
+    command: ["python", "-m", "http.server", "8080", "--directory", "/site"]
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./demo/sites/phishing:/site:ro
+    networks:
+      default:
+        aliases:
+          - sevkredit-online.secure-login-verify.test
+    # Healthcheck образа смотрит на :8000 приложения
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    mem_limit: 64m
+    logging: *default-logging
+
+  demo-plain:
+    image: mlops-phishing:local
+    profiles: ["agent"]
+    restart: unless-stopped
+    command: ["python", "-m", "http.server", "8081", "--directory", "/site"]
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./demo/sites/plain:/site:ro
+    networks:
+      default:
+        aliases:
+          - notes.fieldguide-project.test
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    mem_limit: 64m
+    logging: *default-logging
+
   mlflow-db:
     image: postgres:16-alpine
     restart: unless-stopped
