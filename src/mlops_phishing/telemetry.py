@@ -77,6 +77,10 @@ INFERENCE_SHARES = (0.25, 0.5, 0.75, 1.0, 1.025, 1.05, 1.1, 1.15, 1.25, 1.5, 2.0
 INFERENCE_FALLBACK_BUCKETS = (0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0)
 # Задача целиком — с ожиданием в очереди: при полной очереди это секунды и десятки секунд
 TASK_DURATION_BUCKETS = (0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 7.5, 10.0, 15.0, 20.0, 30.0, 60.0, 120.0)
+# Запрос к LLM — секунды и десятки секунд: модель 27B на шлюзе с очередью
+LLM_DURATION_BUCKETS = (0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 13.0, 20.0, 30.0, 60.0, 120.0)
+# Инструмент агента — от миллисекунд (чтение базы) до десятков секунд (браузер, RDAP)
+TOOL_DURATION_BUCKETS = (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0, 30.0)
 # Метрики, которые дублируют наши или не нужны дашборду: лишние ряды без пользы
 DROPPED_METRICS = (
     "messaging.publish.duration",
@@ -117,6 +121,8 @@ def metric_views(inference_delay: float) -> list[View]:
         "http.server.request.duration": HTTP_DURATION_BUCKETS,
         "worker.inference.duration": inference_buckets(inference_delay),
         "worker.task.duration": TASK_DURATION_BUCKETS,
+        "agent.llm.duration": LLM_DURATION_BUCKETS,
+        "agent.tool.duration": TOOL_DURATION_BUCKETS,
     }
     views = [
         View(instrument_name=name, aggregation=ExplicitBucketHistogramAggregation(bounds))

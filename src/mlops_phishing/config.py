@@ -8,7 +8,7 @@ pydantic-settings собирает `Settings` из env и файла `.env`, п�
 from functools import cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -124,6 +124,54 @@ class Settings(BaseSettings):
         default=1.0,
         gt=0,
         description="Потолок паузы источника между попытками, секунды.",
+    )
+
+    # --- Агент — аналитик фишинга -------------------------------------------
+    llm_base_url: str = Field(
+        default="https://ftii.llm.actcognitive.org/v1",
+        description="OpenAI-совместимый шлюз LLM.",
+    )
+    # Пустой ключ — агент не стартует с понятной ошибкой, а не падает на первом запросе
+    llm_api_key: SecretStr = Field(
+        default=SecretStr(""), description="Ключ шлюза LLM. Только из окружения, в лог не идёт."
+    )
+    llm_model: str = Field(
+        default="bonsai2-27b", description="Модель: текст, картинки, tool calling."
+    )
+    llm_timeout: float = Field(default=120.0, gt=0, description="Таймаут одного запроса, с.")
+    # Лимит ключа шлюза — 2 параллельных запроса, третий получает 429
+    llm_max_concurrency: int = Field(
+        default=2, gt=0, description="Сколько запросов к LLM идёт одновременно."
+    )
+    agent_max_steps: int = Field(
+        default=10,
+        gt=0,
+        description="Потолок обращений к LLM за один ход: защита от зацикливания и лимитов.",
+    )
+    agent_pipeline_url: str = Field(
+        default="http://localhost:8000",
+        description="API конвейера: через него агент ставит URL на скоринг ML-моделью.",
+    )
+    agent_fetch_timeout: float = Field(
+        default=10.0, gt=0, description="Сколько ждать проверяемый сайт (HTTP, TLS, RDAP), с."
+    )
+    agent_max_page_bytes: int = Field(
+        default=1_000_000, gt=0, description="Сколько байт страницы читать, остальное обрезается."
+    )
+    agent_screenshots: bool = Field(
+        default=True, description="Снимать скриншот страницы headless-браузером."
+    )
+    agent_quick_threshold: float = Field(
+        default=0.9,
+        ge=0,
+        le=1,
+        description="Порог быстрой проверки расширения: с этой оценки ML сайт подозрителен.",
+    )
+    # SSRF: проверяемый URL задаёт пользователь, а агент живёт внутри сети compose. Адреса
+    # частных сетей запрещены; исключение — хосты демо-стенда, перечисленные здесь через запятую
+    agent_allowed_private_hosts: str = Field(
+        default="",
+        description="Хосты с частными адресами, которые агенту разрешено открывать (демо).",
     )
 
 

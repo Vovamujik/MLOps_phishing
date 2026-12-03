@@ -27,7 +27,18 @@ dependencies = [
 ]
 
 [dependency-groups]
+# Агент — аналитик фишинга: ставится только в образ agent (target agent в Dockerfile).
+# openai — клиент OpenAI-совместимого шлюза LLM (повторы на 429, типы tool calling);
+# httpx — запросы к проверяемым сайтам, RDAP и API конвейера; playwright — скриншот страницы
+agent = [
+    "certifi>=2026.7.22",
+    "httpx>=0.28.1",
+    "openai>=3.63.0",
+    "playwright>=1.65.3",
+]
 dev = [
+    # Тесты агента идут в общем прогоне
+    { include-group = "agent" },
     "ruff>=0.11.0",
     "pre-commit>=4.2.0",
     "pytest>=8.3.0",
