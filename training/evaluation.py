@@ -1,10 +1,12 @@
 """Метрики и диагностические артефакты. Позитивный класс — фишинг."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import mlflow
 import numpy as np
 import pandas as pd
-from matplotlib.axes import Axes
-from matplotlib.figure import Figure
 from sklearn.metrics import (
     ConfusionMatrixDisplay,
     PrecisionRecallDisplay,
@@ -21,6 +23,10 @@ from sklearn.pipeline import Pipeline
 
 from mlops_phishing.features import extract_hosts, normalize_urls
 from training.data import TARGET
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 THRESHOLD = 0.5
 TOP_N = 20
@@ -91,5 +97,8 @@ def _log_top_features(model: Pipeline) -> None:
 
 
 def _figure() -> tuple[Figure, Axes]:
+    # matplotlib есть только в группе ml: модуль должен импортироваться и без неё
+    from matplotlib.figure import Figure
+
     fig = Figure(figsize=(5, 4), layout="constrained")
     return fig, fig.subplots()
