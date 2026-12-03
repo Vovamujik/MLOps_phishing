@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Фишинг-страж",
+  "version": "0.1.0",
+  "description": "Проверяет каждый открытый сайт быстрой ML-проверкой и по порогу зовёт ИИ-агента-аналитика.",
+  "permissions": ["webNavigation", "storage", "scripting", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "Фишинг-страж",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "options_ui": { "page": "options.html", "open_in_tab": false },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}

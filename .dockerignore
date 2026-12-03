@@ -16,3 +16,4 @@ data
 mlruns
 mlartifacts
 mlflow.db
+demo

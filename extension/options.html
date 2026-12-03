@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Настройки: Фишинг-страж</title>
+    <link rel="stylesheet" href="popup.css" />
+    <style>
+      body { width: auto; max-width: 420px; }
+      label.field { display: block; margin-top: 14px; font-weight: 600; }
+      input[type="text"] {
+        display: block; width: 100%; margin-top: 6px; padding: 8px 10px;
+        border: 1px solid var(--line); border-radius: 6px;
+        background: transparent; color: var(--text); font: inherit;
+      }
+      .hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+      .error { margin: 6px 0 0; font-size: 12px; color: var(--bad); }
+      .error:empty, .saved:empty { display: none; }
+      .saved { margin: 12px 0 0; font-size: 12px; color: var(--ok); }
+      .actions { margin-top: 16px; }
+      .actions button { flex: 0 0 auto; }
+    </style>
+  </head>
+  <body>
+    <label class="field" for="agent-url">Адрес сервиса агента</label>
+    <input type="text" id="agent-url" inputmode="url" spellcheck="false" autocomplete="off" />
+    <p class="hint">Только http или https. По умолчанию http://localhost:8010.</p>
+    <p class="error" id="error"></p>
+
+    <label class="toggle">
+      <input type="checkbox" id="auto-open" />
+      <span>Открывать разбор автоматически при тревоге</span>
+    </label>
+    <p class="hint">Не чаще одного раза на хост за 30 минут.</p>
+
+    <div class="actions"><button type="button" id="save" class="primary">Сохранить</button></div>
+    <p class="saved" id="saved"></p>
+
+    <script src="lib.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

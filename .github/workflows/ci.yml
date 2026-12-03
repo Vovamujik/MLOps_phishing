@@ -56,7 +56,7 @@ jobs:
         run: grep -E '^[A-Z_]+_VERSION=' .env.example >> "$GITHUB_ENV"
       - name: Профили compose собираются
         run: |
-          for profile in logs traces metrics observability; do
+          for profile in logs traces metrics observability agent; do
             docker compose --profile "$profile" config -q
           done
       - name: Prometheus (promtool)

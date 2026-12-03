@@ -1,10 +1,12 @@
 """Метрики и диагностические артефакты. Позитивный класс — фишинг."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import mlflow
 import numpy as np
 import pandas as pd
-from matplotlib.axes import Axes
-from matplotlib.figure import Figure
 from sklearn.metrics import (
     ConfusionMatrixDisplay,
     PrecisionRecallDisplay,
@@ -19,7 +21,12 @@ from sklearn.metrics import (
 )
 from sklearn.pipeline import Pipeline
 
+from mlops_phishing.features import extract_hosts, normalize_urls
 from training.data import TARGET
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
 
 THRESHOLD = 0.5
 TOP_N = 20
@@ -39,6 +46,16 @@ def compute_metrics(y_true: pd.Series, proba: np.ndarray) -> dict[str, float]:
         "fpr": float(fp / (fp + tn)),
         "accuracy": float(accuracy_score(y_true, pred)),
     }
+
+
+def pr_auc_without_path(part: pd.DataFrame, proba: np.ndarray) -> float:
+    """PR-AUC только по URL без пути: на них путь не подсказывает класс.
+
+    Показывает, насколько модель различает фишинг по хосту, а не по наличию пути.
+    """
+    urls = part["URL"]
+    no_path = normalize_urls(urls) == extract_hosts(urls)
+    return float(average_precision_score(part[TARGET][no_path], proba[no_path]))
 
 
 def log_diagnostics(model: Pipeline, test: pd.DataFrame, proba: np.ndarray) -> None:
@@ -80,5 +97,8 @@ def _log_top_features(model: Pipeline) -> None:
 
 
 def _figure() -> tuple[Figure, Axes]:
+    # matplotlib есть только в группе ml: модуль должен импортироваться и без неё
+    from matplotlib.figure import Figure
+
     fig = Figure(figsize=(5, 4), layout="constrained")
     return fig, fig.subplots()

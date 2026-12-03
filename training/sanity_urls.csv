@@ -1,0 +1,74 @@
+url,label,group,note
+https://github.com/login,0,legit_holdout_path,вход на github: слово login в пути
+https://github.com/about,0,legit_holdout_path,страница о компании
+https://github.com/features,0,legit_holdout_path,раздел возможностей
+https://docs.python.org/3/library/os.html,0,legit_holdout_path,документация стандартной библиотеки
+https://www.python.org/downloads/,0,legit_holdout_path,страница загрузок
+https://en.wikipedia.org/wiki/Phishing,0,legit_holdout_path,статья энциклопедии
+https://stackoverflow.com/questions,0,legit_holdout_path,список вопросов
+https://stackoverflow.com/users/login,0,legit_holdout_path,вход на stackoverflow
+https://www.mozilla.org/en-US/firefox/new/,0,legit_holdout_path,страница загрузки firefox
+https://developer.mozilla.org/en-US/docs/Web/HTTP,0,legit_holdout_path,документация MDN
+https://www.apple.com/iphone/,0,legit_holdout_path,раздел iphone
+https://passport.yandex.ru/auth,0,legit_holdout_path,вход в яндекс
+https://habr.com/ru/articles/,0,legit_holdout_path,лента статей
+https://www.kernel.org/doc/html/latest/,0,legit_holdout_path,документация ядра linux
+https://www.debian.org/distrib/,0,legit_holdout_path,загрузка debian
+https://www.nytimes.com/section/world,0,legit_holdout_path,раздел мировых новостей
+https://www.bbc.co.uk/news,0,legit_holdout_path,новости bbc
+https://arxiv.org/abs/1706.03762,0,legit_holdout_path,препринт Attention Is All You Need
+https://gitlab.com/users/sign_in,0,legit_holdout_path,вход на gitlab
+https://www.npmjs.com/package/react,0,legit_holdout_path,страница пакета react
+https://www.paypal.com/signin,0,legit_known_path,вход в paypal
+https://www.microsoft.com/en-us/security,0,legit_known_path,раздел безопасности microsoft
+https://www.amazon.com/ap/signin,0,legit_known_path,вход в amazon
+https://www.facebook.com/login,0,legit_known_path,вход в facebook
+https://www.instagram.com/accounts/login/,0,legit_known_path,вход в instagram
+https://www.netflix.com/login,0,legit_known_path,вход в netflix
+https://www.reddit.com/login,0,legit_known_path,вход в reddit
+https://www.youtube.com/about/,0,legit_known_path,о youtube
+https://www.cloudflare.com/learning/,0,legit_known_path,учебный раздел cloudflare
+https://docs.docker.com/get-started/,0,legit_known_path,документация docker
+https://accounts.spotify.com/en/login,0,legit_known_path,вход в spotify
+https://www.ebay.com/help/home,0,legit_known_path,справка ebay
+https://www.google.com,0,legit_bare,главная google (в дополнение не попал: google.com есть среди фишинговых хостов датасета)
+https://github.com,0,legit_bare,главная github (отложенный домен)
+https://www.wikipedia.org,0,legit_bare,главная википедии (отложенный домен)
+https://www.microsoft.com,0,legit_bare,главная microsoft
+https://www.python.org,0,legit_bare,главная python.org (отложенный домен)
+https://www.apple.com,0,legit_bare,главная apple (отложенный домен)
+https://yandex.ru,0,legit_bare,главная яндекса (отложенный домен)
+https://habr.com,0,legit_bare,главная хабра (отложенный домен)
+https://www.kernel.org,0,legit_bare,главная kernel.org (отложенный домен)
+https://www.debian.org,0,legit_bare,главная debian (отложенный домен)
+https://www.nytimes.com,0,legit_bare,главная nytimes (отложенный домен)
+https://www.bbc.co.uk,0,legit_bare,главная bbc (отложенный домен)
+https://arxiv.org,0,legit_bare,главная arxiv (отложенный домен)
+https://gitlab.com,0,legit_bare,главная gitlab (отложенный домен)
+https://www.npmjs.com,0,legit_bare,главная npm (отложенный домен)
+http://paypal-verify-account.web.app,1,phish_like,бесплатный хостинг: бренд и verify в хосте (пример из README)
+http://paypal-verify.web.app,1,phish_like,бесплатный хостинг без пути
+https://secure-login-paypal.example.com/verify/account,1,phish_like,пример из README: бренд и login в хосте на чужом домене
+http://sevkredit-online.secure-login-verify.test:8080/,1,phish_like,демо-URL агента: цепочка secure-login-verify
+https://paypa1-secure-login.example/signin,1,phish_like,подмена символов l на 1
+https://paypa1.example,1,phish_like,подмена символов без пути
+https://rnicrosoft-support.example/account/verify,1,phish_like,подмена m на rn
+https://rnicrosoft-login.test,1,phish_like,подмена m на rn без пути
+https://login.microsoft.com.account-verify.example/oauth2/authorize,1,phish_like,бренд как поддомен чужого домена
+https://accounts.google.com.secure-session.example.net/signin/v2,1,phish_like,бренд google как поддомен чужого домена
+https://www.paypal.com.webscr-update.example/cgi-bin/webscr,1,phish_like,www и бренд перед чужим доменом
+https://apple-id-locked.example/appleid/verify,1,phish_like,бренд и locked в хосте
+https://appleid-support-verify.invalid/login,1,phish_like,бренд и verify в хосте
+https://amazon-secure-payment-update.example/ap/signin,1,phish_like,бренд и update в хосте с путём вида настоящего входа
+https://netflix-billing-update.test/account/payment,1,phish_like,бренд и billing в хосте
+https://secure.bank-online.login.verify.account.example.com/session,1,phish_like,длинная цепочка поддоменов
+https://a1.b2.c3.d4.update-secure.example/login.php,1,phish_like,цепочка поддоменов и login.php
+http://192.0.2.15/login,1,phish_like,IP-адрес вместо хоста (адрес для документации)
+http://203.0.113.7/secure/account/verify.php,1,phish_like,IP-адрес и verify.php
+http://198.51.100.23:8080/paypal/signin,1,phish_like,IP-адрес с портом и брендом в пути
+https://xn--pypal-4ve.example/signin,1,phish_like,punycode вместо paypal
+https://xn--80ak6aa92e.test/login,1,phish_like,punycode без бренда
+https://facebook-security-check.example.com/checkpoint/login,1,phish_like,бренд и security в хосте на example.com
+https://instagram-verify-account.test,1,phish_like,бренд и verify без пути
+https://secure-update-your-bank-details.example.org/verify,1,phish_like,общий приём: просьба обновить данные
+https://sberbank-online-login.example/auth/verify,1,phish_like,бренд банка и login в хосте
