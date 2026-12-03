@@ -6,7 +6,7 @@
 import argparse
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 import mlflow
 import mlflow.sklearn as mlflow_sklearn
@@ -21,8 +21,10 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer
 
 from mlops_phishing.features import extract_hosts, normalize_urls, url_features
+from training.augment import AugmentConfig, augment_splits
 from training.data import SEED, TARGET, Splits, load_dataset, log_splits, split_by_domain
-from training.evaluation import THRESHOLD, compute_metrics, log_diagnostics
+from training.evaluation import THRESHOLD, compute_metrics, log_diagnostics, pr_auc_without_path
+from training.sanity import sanity_metrics
 from training.tracking import setup_mlflow
 
 EXPERIMENT = "phishing-url-clf"
@@ -111,6 +113,8 @@ class Variant:
     columns: tuple[str, ...] = ("URL",)
     # Свои функции в пайплайне skops без явного разрешения не сохраняет
     skops_trusted_types: tuple[str, ...] = ()
+    # Дополнение train синтетическими путями и известными доменами; val и test не меняются
+    augmentation: AugmentConfig | None = None
 
 
 VARIANTS: dict[str, Variant] = {
@@ -127,6 +131,13 @@ VARIANTS: dict[str, Variant] = {
         {"ngram_min": 3, "ngram_max": 5, "min_df": 10, "c": 1.0},
         skops_trusted_types=("mlops_phishing.features.extract_hosts",),
     ),
+    # Модель и параметры как у normalized: меняются только данные train
+    "augmented": Variant(
+        normalized_tfidf_logreg,
+        {"ngram_min": 3, "ngram_max": 5, "min_df": 10, "c": 1.0},
+        skops_trusted_types=("mlops_phishing.features.normalize_urls",),
+        augmentation=AugmentConfig(),
+    ),
     "handcrafted": Variant(
         handcrafted_hgb,
         {"learning_rate": 0.1, "max_iter": 300, "max_leaf_nodes": 31},
@@ -142,10 +153,19 @@ VARIANTS: dict[str, Variant] = {
 def run_variant(name: str, variant: Variant, splits: Splits) -> None:
     columns = list(variant.columns)
     model = variant.build(**variant.params)
+    aug_params: dict[str, object] = {}
+    if variant.augmentation:
+        augmented = augment_splits(splits, variant.augmentation)
+        splits = augmented.splits
+        aug_params = {
+            f"aug_{key}": value
+            for key, value in (asdict(variant.augmentation) | augmented.counts).items()
+        }
 
     with mlflow.start_run(run_name=name):
         mlflow.set_tag("variant", name)
         log_splits(splits)
+        mlflow.log_params(aug_params)
         mlflow.log_params(
             variant.params | {"input_columns": ",".join(columns), "threshold": THRESHOLD}
         )
@@ -156,6 +176,7 @@ def run_variant(name: str, variant: Variant, splits: Splits) -> None:
 
         val_proba = _predict(model, splits.val, columns)
         mlflow.log_metrics(_prefixed("val", compute_metrics(splits.val[TARGET], val_proba)))
+        mlflow.log_metric("val_pr_auc_nopath", pr_auc_without_path(splits.val, val_proba))
 
         started = time.perf_counter()
         test_proba = _predict(model, splits.test, columns)
@@ -163,6 +184,7 @@ def run_variant(name: str, variant: Variant, splits: Splits) -> None:
             "predict_ms_per_1k", (time.perf_counter() - started) / len(splits.test) * 1e6
         )
         mlflow.log_metrics(_prefixed("test", compute_metrics(splits.test[TARGET], test_proba)))
+        mlflow.log_metrics(sanity_metrics(model))
 
         log_diagnostics(model, splits.test, test_proba)
         # После метрик: MLflow копирует метрики рана в карточку модели

@@ -19,6 +19,7 @@ from sklearn.metrics import (
 )
 from sklearn.pipeline import Pipeline
 
+from mlops_phishing.features import extract_hosts, normalize_urls
 from training.data import TARGET
 
 THRESHOLD = 0.5
@@ -39,6 +40,16 @@ def compute_metrics(y_true: pd.Series, proba: np.ndarray) -> dict[str, float]:
         "fpr": float(fp / (fp + tn)),
         "accuracy": float(accuracy_score(y_true, pred)),
     }
+
+
+def pr_auc_without_path(part: pd.DataFrame, proba: np.ndarray) -> float:
+    """PR-AUC только по URL без пути: на них путь не подсказывает класс.
+
+    Показывает, насколько модель различает фишинг по хосту, а не по наличию пути.
+    """
+    urls = part["URL"]
+    no_path = normalize_urls(urls) == extract_hosts(urls)
+    return float(average_precision_score(part[TARGET][no_path], proba[no_path]))
 
 
 def log_diagnostics(model: Pipeline, test: pd.DataFrame, proba: np.ndarray) -> None:
